@@ -19,6 +19,7 @@ meu-servidor-infra/
 
 - `apps/postgres.yaml`: PostgreSQL 17 unificado com volume persistente (`pgdata`), `shm_size: 256Mi` e rotina de backup a cada 30 min.
 - `apps/backups.yaml`: rotina de backup diário completo para storage externo.
+- Quer separar dev de produção? Crie `apps/dev/` e `apps/producao/`, cada uma com um `_ambiente.yaml`, que pode ser vazio. Veja [Ambientes](../docs/formato.md#ambientes).
 - `apps/app-exemplo.yaml`: modelo completo de app web + tarefa agendada (cron).
 
 ---

@@ -8,7 +8,7 @@ Guia direto ao ponto para subir um servidor Linux (**amd64** ou **arm64**) com L
 
 - Linux com `systemd` (Ubuntu 22.04/24.04 ou Debian 12+, `x86_64/amd64` ou `aarch64/arm64`).
 - **Firewall:** libere as portas **80/tcp**, **443/tcp** e **443/udp** (o Caddy emite e renova HTTPS sozinho).
-- *(O instalador já instala `git`, `curl`, `openssl` e `docker` automaticamente se a VPS vier zerada. Use `--sem-deps` para pular.)*
+- *(O instalador já instala `git`, `curl`, `openssl`, `nftables`, `conntrack` e `docker` automaticamente se a VPS vier zerada. Use `--sem-deps` para pular.)*
 
 ---
 
@@ -110,10 +110,70 @@ Os modelos prontos do que criar em `/opt/segredos/` estão em [`template/README.
 
 ---
 
+## 9. Várias máquinas
+
+Serve para não depender de um servidor só, e para separar produção de teste. Use três ou mais: com duas, só a primeira sabe mandar.
+
+**Antes de começar:**
+
+- As máquinas ficam na mesma sub-rede e se enxergam pelo IP interno.
+- Libere entre elas a porta **7071/tcp** e todo o tráfego dos ambientes (`10.0.0.0/8`, se você não escolheu outra faixa).
+- Na AWS, desligue o *source/dest check* de cada máquina e libere entre elas todo o tráfego no *security group*. Sem isso a AWS joga fora o tráfego dos contêineres.
+- As portas 80 e 443 ficam abertas em todas as que recebem tráfego de fora.
+
+**Em cada máquina**, faça os passos 3 e 4. A licença, a senha do painel e os arquivos de `/opt/segredos` só precisam existir na primeira: as outras copiam. A chave do Git precisa estar em todas.
+
+```bash
+# Só na primeira: crie a chave do grupo e copie este arquivo para as outras, com chmod 600.
+openssl rand -base64 32 | sudo tee /etc/leme/nos.chave >/dev/null && sudo chmod 600 /etc/leme/nos.chave
+```
+
+Em `/etc/leme/leme.yaml` da primeira:
+
+```yaml
+caddy:
+  certificados: /var/lib/docker/volumes/borda_caddy_data/_data
+nos:
+  nome: n1
+  endereco: 10.0.1.11
+```
+
+Nas outras, o mesmo bloco `caddy`, e:
+
+```yaml
+nos:
+  nome: n2
+  endereco: 10.0.1.12
+  entrar: [10.0.1.11]
+  marcas: [producao]      # opcional: só recebe quem pedir por ela
+```
+
+```bash
+sudo systemctl restart leme   # a primeira antes, depois as outras
+sudo leme nos                 # situação de cada uma
+```
+
+- **DNS:** aponte os domínios para uma ou mais máquinas. Todas atendem os endereços dos ambientes. Aplicação fora de ambiente só responde pela primeira.
+- **Se você já tinha ambientes numa máquina só**, a rede deles muda de tamanho ao entrar em `nos`. O Leme avisa em `leme estado` qual rede do Docker precisa ser recriada.
+- **Tirar uma máquina que não volta:** `sudo leme nos remover n2`.
+- **Mudar um disco de máquina:** o Leme nunca move dados. Copie para um volume com outro nome na máquina nova, troque o nome em `volumes` e o `nos` do serviço, e confira antes de apagar o antigo.
+
+---
+
 ## Atualizar o Leme ou voltar versão
 
-- **Atualizar uma VPS existente:** rode o comando do passo 3 sem `--repo` nem `--licenca`, e depois `sudo systemctl restart leme`.
-- **Voltar para o binário anterior:**
+O Leme confere uma vez por dia se há versão nova. Quando há, o painel mostra o botão **Atualizar o Leme**. Pela linha de comando:
+
+```bash
+sudo leme atualizar
+```
+
+As aplicações continuam no ar. O painel sai por alguns segundos, e nesse intervalo o Leme não testa a saúde nem muda a escala. Antes de trocar, ele confere a assinatura do pacote e se a versão nova entende os YAMLs deste servidor sem recriar contêiner. Depois, a versão nova passa um minuto em prova. Se ela não funcionar, a anterior volta sozinha e o painel mostra o motivo.
+
+- **Primeira vez, vindo da 0.2.0 ou mais velha:** rode o comando do passo 3 sem `--repo` nem `--licenca`, e depois `sudo systemctl restart leme`. É também o jeito de aceitar uma versão que precisa recriar contêineres.
+- **Num grupo de máquinas não há o botão.** Rode esses mesmos comandos em uma máquina por vez, e espere `leme nos` mostrar todas no ar antes da próxima. Os contêineres não param.
+- **Ver o que a atualização fez:** `sudo journalctl -u 'leme-atualizar@*'`.
+- **Voltar na mão para o binário anterior:**
   ```bash
   sudo mv /usr/local/bin/leme.anterior /usr/local/bin/leme && sudo systemctl restart leme
   ```
