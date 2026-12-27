@@ -1,0 +1,49 @@
+app: postgres
+
+# PostgreSQL 17 unificado do cluster.
+# Dados ficam no volume persistente `postgres_pgdata` no disco da VPS (o Leme nunca apaga volumes).
+servicos:
+  db:
+    imagem: postgres:17.7-bookworm
+    cpu: 2
+    ram: 1Gi
+    shm_size: 256Mi
+    processos: 512
+    troca: parar-antes
+    parada: 60s
+    segredos: [superuser]
+    ambiente:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: app
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --auth-local=peer --auth-host=scram-sha-256"
+      TZ: America/Sao_Paulo
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    saude:
+      porta: 5432
+      intervalo: 10s
+      prazo: 5s
+      tentativas: 6
+      inicio: 30s
+    apelidos:
+      - postgres
+
+# Backup incremental dos bancos a cada 30 min para storage externo (ex.: Google Drive via rclone).
+# Troque a imagem pela sua imagem de backup, crie /opt/segredos/postgres/backup.env na VPS
+# e mude `ativo: true` para ligar.
+tarefas:
+  backup-30m:
+    imagem: ghcr.io/sua-org/backup-drive:v1.0.0
+    ativo: false
+    comando: [postgres]
+    a_cada: 30m
+    prazo: 15m
+    cpu: 1
+    ram: 512Mi
+    segredos: [backup]
+    ambiente:
+      PGHOST: postgres
+      PGUSER: postgres
+      PGSSLMODE: prefer
+      DRIVE_DESTINO: gdrive-crypt:servidor
+      RETENCAO_HORAS: "48"

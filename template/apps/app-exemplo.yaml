@@ -1,0 +1,39 @@
+app: app-exemplo
+
+# Exemplo completo de aplicação web + tarefa agendada.
+# Troque imagem/endereço, crie /opt/segredos/app-exemplo/app.env e mude `ativo: true`.
+servicos:
+  web:
+    imagem: ghcr.io/sua-org/app-exemplo:v1.0.0
+    ativo: false
+    cpu: 0.5
+    ram: 256Mi
+    escala: { min: 1, max: 2, cpu: 75% }
+    porta: 3000
+    saude: /health
+    endereco: app.seudominio.com.br
+
+    # 1) Valores não sensíveis vão direto no YAML (como um ConfigMap no Git):
+    ambiente:
+      NODE_ENV: production
+      PORT: 3000
+      TZ: America/Sao_Paulo
+
+    # 2) Opcional: configurações por servidor em /opt/config/app-exemplo/<nome>.env:
+    # config: [geral]
+
+    # 3) Senhas e chaves ficam fora do Git em /opt/segredos/app-exemplo/<nome>.env (chmod 600):
+    segredos: [app]
+
+    # Volume persistente opcional (vira `app-exemplo_dados` no Docker, nunca apagado pelo Leme):
+    # volumes:
+    #   - dados:/app/dados
+
+# Exemplo de rotina (cron job) reutilizando a imagem e variáveis do serviço `web`:
+tarefas:
+  limpeza-diaria:
+    usa: web
+    ativo: false
+    comando: [node, dist/limpeza.js]
+    horario: "0 4 * * *"
+    prazo: 10m

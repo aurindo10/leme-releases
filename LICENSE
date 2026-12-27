@@ -1,0 +1,29 @@
+Licença Comercial Proprietária — Leme
+Copyright (c) 2026 Aurindo Coelho Rodrigues Neto. Todos os direitos reservados.
+
+Este software ("Leme"), incluindo seu código-fonte, binários compilados, painel web,
+documentação e scripts de implantação, é propriedade exclusiva do titular dos direitos
+autorais acima e está protegido pelas leis de direitos autorais do Brasil (Lei nº 9.609/1998
+e Lei nº 9.610/1998) e por tratados internacionais aplicáveis.
+
+1. Concessão de Uso
+   O uso deste software só é permitido mediante licença válida emitida pelo titular,
+   respeitando o prazo de validade, o plano contratado e o limite de servidores indicado
+   no certificado de licença assinado (`licenca.key`).
+
+2. Restrições
+   Salvo autorização expressa e por escrito do titular, é estritamente proibido:
+   - copiar, redistribuir, sublicenciar, alugar, revender ou disponibilizar o binário ou
+     o código-fonte a terceiros;
+   - utilizar uma mesma licença em quantidade de servidores superior à contratada;
+   - realizar engenharia reversa, descompilação, modificação do binário ou tentativa de
+     burlar ou remover o mecanismo de verificação de licença;
+   - remover avisos de direitos autorais, marcas ou assinaturas digitais do software.
+
+3. Garantias e Responsabilidade
+   O software é fornecido "no estado em que se encontra" ("as is"), sem garantias implícitas
+   além daquelas previstas em contrato comercial específico firmado entre as partes.
+
+4. Propriedade Intelectual
+   Nenhum direito de propriedade intelectual é transferido por esta licença. Todos os
+   direitos não expressamente concedidos permanecem reservados ao titular.

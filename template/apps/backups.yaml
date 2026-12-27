@@ -1,0 +1,26 @@
+app: backups
+
+# Backup diário completo: bancos do Postgres + /opt/segredos + /opt/config + volumes listados.
+# Troque a imagem pela sua imagem de backup, crie /opt/segredos/postgres/backup.env na VPS
+# e mude `ativo: true` para ligar.
+tarefas:
+  diario:
+    imagem: ghcr.io/sua-org/backup-drive:v1.0.0
+    ativo: false
+    horario: "30 3 * * *"
+    prazo: 30m
+    cpu: 1
+    ram: 512Mi
+    comando: [diario]
+    segredos: [postgres/backup]
+    ambiente:
+      PGHOST: postgres
+      PGUSER: postgres
+      PGSSLMODE: prefer
+      DRIVE_DESTINO: gdrive-crypt:servidor
+      RETENCAO_DIAS: "30"
+    volumes:
+      - /opt/segredos:/backup-fontes/segredos:ro
+      - /opt/config:/backup-fontes/config:ro
+      # Exemplo para incluir um volume persistente de alguma aplicação:
+      # - { volume: app-exemplo_dados, destino: /backup-fontes/app-exemplo, so_leitura: true }
