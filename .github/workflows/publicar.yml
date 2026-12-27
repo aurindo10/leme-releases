@@ -1,0 +1,46 @@
+name: Publicar versão
+
+# O repositório privado do Leme envia os pacotes assinados no branch pacotes/<tag>.
+# Este workflow confere a assinatura, cria a release e apaga o branch.
+on:
+  push:
+    branches: ["pacotes/v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Conferir SHA-256 e assinatura
+        run: |
+          set -euo pipefail
+          sed -n '/BEGIN PUBLIC KEY/,/END PUBLIC KEY/p' instalar.sh \
+            | sed "s/^CHAVE_PUBLICA_RELEASE='//; s/'\$//" > "$RUNNER_TEMP/pub.pem"
+          cd dist
+          for arch in amd64 arm64; do
+            pacote="leme-linux-$arch.tar.gz"
+            sha256sum -c "$pacote.sha256"
+            openssl pkeyutl -verify -pubin -inkey "$RUNNER_TEMP/pub.pem" -rawin -in "$pacote" -sigfile "$pacote.sig"
+          done
+
+      - name: Publicar a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME#pacotes/}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            teste=()
+            if [[ "$TAG" == *-* ]]; then teste=(--prerelease); fi
+            gh release create "$TAG" dist/* "${teste[@]}" \
+              --target main \
+              --title "Leme $TAG" \
+              --notes "Pacotes binários oficiais assinados do Leme $TAG (Linux amd64 e arm64)."
+          fi
+          git push -q origin --delete "$GITHUB_REF_NAME"
