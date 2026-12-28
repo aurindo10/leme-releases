@@ -171,7 +171,8 @@ sudo leme atualizar
 As aplicações continuam no ar. O painel sai por alguns segundos, e nesse intervalo o Leme não testa a saúde nem muda a escala. Antes de trocar, ele confere a assinatura do pacote e se a versão nova entende os YAMLs deste servidor sem recriar contêiner. Depois, a versão nova passa um minuto em prova. Se ela não funcionar, a anterior volta sozinha e o painel mostra o motivo.
 
 - **Primeira vez, vindo da 0.2.0 ou mais velha:** rode o comando do passo 3 sem `--repo` nem `--licenca`, e depois `sudo systemctl restart leme`. É também o jeito de aceitar uma versão que precisa recriar contêineres.
-- **Num grupo de máquinas não há o botão.** Rode esses mesmos comandos em uma máquina por vez, e espere `leme nos` mostrar todas no ar antes da próxima. Os contêineres não param.
+- **Num grupo de máquinas**, o botão é **Atualizar todas as máquinas**, e `sudo leme atualizar` em qualquer uma faz o mesmo. Vai uma por vez, cerca de 2 minutos em cada, com a que está no comando por último. Todas precisam estar no ar. Se a versão nova não funcionar numa delas, essa volta para a anterior e a atualização para ali.
+- **Grupo na 0.3.0:** ela ainda não sabe atualizar o grupo. Atualize na mão uma última vez, com os comandos da primeira vez, em uma máquina por vez. Espere `leme nos` mostrar todas no ar antes da próxima. Os contêineres não param.
 - **Ver o que a atualização fez:** `sudo journalctl -u 'leme-atualizar@*'`.
 - **Voltar na mão para o binário anterior:**
   ```bash
